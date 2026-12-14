@@ -16,7 +16,7 @@ MLBBEsp_FILES = src/main.mm src/overlay.mm src/anticheat.mm src/license_client.m
 MLBBEsp_CFLAGS = -I$(IMGUI) -I$(IMGUI)/backends -Isrc -Ithird_party/stb
 MLBBEsp_OBJCFLAGS = -fobjc-arc
 MLBBEsp_OBJCCFLAGS = -fobjc-arc
-MLBBEsp_CCFLAGS = -std=c++20
+MLBBEsp_CCFLAGS = -std=c++20 -Wno-unused-const-variable
 MLBBEsp_FRAMEWORKS = UIKit Foundation Metal MetalKit QuartzCore Security AudioToolbox
 
 include $(THEOS_MAKE_PATH)/tweak.mk
