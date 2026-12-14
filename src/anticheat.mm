@@ -45,6 +45,7 @@
 #include "breadcrumb.h"
 #include "fishhook.h"
 #include "stealth_logic.h"
+#include "obfus.h"
 
 namespace {
 
@@ -406,18 +407,23 @@ void ScheduleGameHookRetry(int attempt) {
 // or via DYLD_INSERT_LIBRARIES shows up here even though it never touches the filesystem path checks.
 // Limits: a tool injected under an unrelated name, or attached without an image/env-var footprint at all
 // (for example over a debug port with no dylib load), is not covered by this scan.
+// Only flag active reverse-engineering / instrumentation agents, NOT the jailbreak environment itself
+// (var/jb, ellekit, dopamine, substrate, etc.), since this tweak is legitimately installed as a .deb there.
 void ScanForInstrumentation() {
     if (g_instrumentationSuspected) return;   // sticky: no need to keep sampling once it fired
+    static const std::vector<std::string> kAgentPatterns = {
+        OBF("frida"), OBF("cycript"), OBF("objection"), OBF("reveal"), OBF("flex3"),
+    };
     const char* inserted = getenv("DYLD_INSERT_LIBRARIES");
     if (inserted) {
-        for (const std::string& pat : ac::BlacklistPatterns())
+        for (const std::string& pat : kAgentPatterns)
             if (ac::ContainsNoCase(inserted, pat.c_str())) { g_instrumentationSuspected = true; return; }
     }
     const uint32_t count = _dyld_image_count();
     for (uint32_t i = 0; i < count; ++i) {
         const char* name = orig_image_name ? orig_image_name(i) : _dyld_get_image_name(i);
         if (!name) continue;
-        for (const std::string& pat : ac::BlacklistPatterns())
+        for (const std::string& pat : kAgentPatterns)
             if (ac::ContainsNoCase(name, pat.c_str())) { g_instrumentationSuspected = true; return; }
     }
 }
