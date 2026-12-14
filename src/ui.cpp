@@ -190,31 +190,13 @@ void DrawIcon(ImDrawList* dl, Icon ic, ImVec2 c, float size, ImU32 col) {
 }
 
 // Geometric R-shield brand emblem (header, launcher, login screen).
-void DrawBrandLogo(ImDrawList* dl, ImVec2 c, float r, ImFont* font, const char* letter = "R") {
-    const ImVec2 pts[6] = {
-        ImVec2(c.x, c.y - r),
-        ImVec2(c.x + r * 0.88f, c.y - r * 0.56f),
-        ImVec2(c.x + r * 0.80f, c.y + r * 0.34f),
-        ImVec2(c.x, c.y + r * 1.04f),
-        ImVec2(c.x - r * 0.80f, c.y + r * 0.34f),
-        ImVec2(c.x - r * 0.88f, c.y - r * 0.56f),
-    };
-    dl->AddConvexPolyFilled(pts, 6, U(AMix(0.16f, H(0x0B101D))));
-    // Subtle upper-half obsidian/accent sheen
-    const ImVec2 topPts[4] = {pts[0], pts[1], ImVec2(c.x + r * 0.84f, c.y - r * 0.04f), ImVec2(c.x - r * 0.84f, c.y - r * 0.04f)};
-    dl->AddConvexPolyFilled(topPts, 4, U(g_accent, 0.13f));
-    dl->AddPolyline(pts, 6, U(AMix(0.75f, H(0x38E8FF))), ImDrawFlags_Closed, std::max(1.3f, r * 0.11f));
-    TextCenter(dl, font, ImVec2(c.x, c.y - r * 0.03f), U(H(0xF2F8FF)), letter);
-}
 
 // ------------------------------------------------------------------------------------------------
 // Theme palette (Modern Obsidian + Electric Cyan; accent still obeys s.guiColor / rainbowGui)
 // ------------------------------------------------------------------------------------------------
 constexpr uint32_t kWinBg     = 0x07090F;
-constexpr uint32_t kChromeBg  = 0x0B0E17;
 constexpr uint32_t kCardBg    = 0x0F1320;
 constexpr uint32_t kSubBg     = 0x090C14;
-constexpr uint32_t kInsetBg   = 0x0A0D16;
 constexpr uint32_t kBorder    = 0x222B3F;
 constexpr uint32_t kDivider   = 0x1A2233;
 constexpr uint32_t kTextHi    = 0xEEF4FF;
@@ -1887,103 +1869,98 @@ void DrawLoginGate(State& st, float viewW, float viewH, std::vector<Rect>& hit) 
     ImGui::Begin("##rez_gate", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse | ImGuiWindowFlags_NoNav);
     ImDrawList* dl = ImGui::GetWindowDrawList();
     if (st.open) hit.push_back(Rect{0, 0, viewW, viewH});
-    dl->AddRectFilled(ImVec2(0, 0), ImVec2(viewW, viewH), U(H(kWinBg), 0.64f));
 
+    // Subtle dark scrim behind the floating Liquid Glass card
+    dl->AddRectFilled(ImVec2(0, 0), ImVec2(viewW, viewH), U(H(kWinBg), 0.52f));
+
+    // Centered iOS 27 Liquid Glass Card
+    const float cardW = std::min(340.0f, viewW - 32.0f);
+    const float cardH = 264.0f;
     const float cx = viewW * 0.5f;
-    const float top = std::max(6.0f, (viewH - 300.0f) * 0.5f) + (1.0f - g_alpha) * 16.0f;
-    for (int i = 4; i >= 1; --i)
-        dl->AddCircleFilled(ImVec2(cx + std::sin(t * 0.55f) * 42.0f, top + 78.0f + std::cos(t * 0.8f) * 10.0f), 32.0f * i, U(g_accent, 0.022f), 48);
+    const float cy = viewH * 0.5f + (1.0f - g_alpha) * 14.0f;
+    const ImVec2 cMin(std::floor(cx - cardW * 0.5f), std::floor(cy - cardH * 0.5f));
+    const ImVec2 cMax(cMin.x + cardW, cMin.y + cardH);
+    const float rad = 24.0f;
 
-    const ImVec2 em(cx, top + 38.0f);
-    const float breathe = 0.5f + 0.5f * std::sin(t * 2.2f);
-    for (int i = 0; i < 2; ++i) {
-        const float r = 28.0f + i * 7.0f, a = (i == 0 ? t * 2.1f : -t * 1.35f);
-        for (int k = 0; k < 2; ++k) {
-            dl->PathArcTo(em, r, a + k * kPi, a + k * kPi + 1.7f - 0.5f * i, 28);
-            dl->PathStroke(U(i == 0 ? g_accent : H(0x38E8FF), i == 0 ? 0.95f : 0.55f), 0, i == 0 ? 1.8f : 1.2f);
-        }
+    DrawSoftGlow(dl, cMin, cMax, rad, g_accent, 14.0f, 4);
+    dl->AddRectFilled(cMin, cMax, U(H(0x0E1320), 0.95f), rad);
+    dl->PushClipRect(cMin, cMax, true);
+    dl->AddRectFilledMultiColor(
+        cMin, ImVec2(cMax.x, cMin.y + 96.0f),
+        U(H(0x293552), 0.38f), U(H(0x1C263D), 0.18f),
+        U(H(0x0D121F), 0.0f),  U(H(0x0D121F), 0.0f));
+    const float shimmer = std::fmod(t * 0.16f, 1.0f);
+    if (shimmer < 0.45f) {
+        const float sx = (cMin.x - 100.0f) + (cardW + 200.0f) * (shimmer / 0.45f);
+        ImVec2 q[4] = {ImVec2(sx, cMin.y), ImVec2(sx + 65.0f, cMin.y), ImVec2(sx + 15.0f, cMax.y), ImVec2(sx - 50.0f, cMax.y)};
+        dl->AddConvexPolyFilled(q, 4, U(White(), 0.055f));
     }
-    dl->AddCircleFilled(em, 21.0f + 2.5f * breathe, U(g_accent, 0.07f), 40);
-    DrawBrandLogo(dl, em, 19.0f + 1.0f * breathe, g_f.title, "R");
+    dl->PopClipRect();
+    dl->AddRect(cMin, cMax, U(White(), 0.22f), rad, ImDrawFlags_RoundCornersAll, 1.2f);
 
-    const char* title = "REZ EXPLOIT";
-    const float track = 2.8f, ty = top + 84.0f;
-    float total = -track;
-    for (const char* p = title; *p; ++p) { const char one[2] = {*p, 0}; total += TextSize(g_f.hero, one).x + track; }
-    float x = cx - total * 0.5f;
-    const float sweep = std::fmod(t * 0.45f, 1.0f) * 1.6f - 0.3f;
-    int i = 0;
-    for (const char* p = title; *p; ++p, ++i) {
-        const char one[2] = {*p, 0};
-        const float w = TextSize(g_f.hero, one).x;
-        const float at = (x + w * 0.5f - (cx - total * 0.5f)) / total;
-        const float shine = std::max(0.0f, 1.0f - std::fabs(at - sweep) / 0.18f);
-        const float y = ty + std::sin(t * 3.0f - i * 0.45f) * 2.0f;
-        Text(dl, g_f.hero, ImVec2(x, y + 2.0f), U(g_accent, 0.28f), one);
-        Text(dl, g_f.hero, ImVec2(x, y), U(Mix(Mix(H(kTextHi), g_accent, 0.35f + 0.25f * std::sin(t * 1.4f - i * 0.3f)), H(0xFFFFFF), shine)), one);
-        x += w + track;
-    }
-    TextCenter(dl, g_f.mono, ImVec2(cx, ty + 40.0f), U(H(kTextDim)), "M L B B   ·   M O D D I N G");
+    // Close button (top-right inside card)
+    const ImVec2 xc(cMax.x - 22.0f, cMin.y + 22.0f);
+    ImGui::SetCursorScreenPos(ImVec2(xc.x - 16.0f, xc.y - 16.0f));
+    if (Tapped(Btn("##gateclose", ImVec2(32.0f, 32.0f)))) st.open = false;
+    const float xh = Smooth(ImGui::GetItemID(), ImGui::IsItemActive() ? 1.0f : 0.0f, 20.0f);
+    dl->AddCircleFilled(xc, 12.5f, U(Mix(ImVec4(1, 1, 1, 0.12f), H(0xFF5D8F), 0.35f * xh)));
+    dl->AddCircle(xc, 12.5f, U(Mix(ImVec4(1, 1, 1, 0.22f), H(0xFF5D8F), 0.60f * xh)));
+    const ImU32 xcol = U(Mix(White(), H(0xFF8AB5), xh), 0.92f);
+    dl->AddLine(ImVec2(xc.x - 3.8f, xc.y - 3.8f), ImVec2(xc.x + 3.8f, xc.y + 3.8f), xcol, 1.6f);
+    dl->AddLine(ImVec2(xc.x + 3.8f, xc.y - 3.8f), ImVec2(xc.x - 3.8f, xc.y + 3.8f), xcol, 1.6f);
 
-    const float bw = std::min(310.0f, viewW - 40.0f), bh = 42.0f;
-    const ImVec2 a(cx - bw * 0.5f, ty + 58.0f), b(a.x + bw, a.y + bh);
+    // Animated Liquid Glass Orbit Logo Orb
+    const ImVec2 orbC(cx, cMin.y + 44.0f);
+    dl->AddCircleFilled(orbC, 22.0f, U(g_accent, 0.22f), 32);
+    dl->AddCircleFilled(orbC, 17.5f, U(g_accent, 0.92f), 32);
+    dl->PathArcTo(orbC, 21.0f, t * 1.6f, t * 1.6f + 2.1f, 20);
+    dl->PathStroke(U(White(), 0.85f), 0, 1.6f);
+    dl->AddCircle(orbC, 6.2f, U(White(), 0.95f), 20, 1.8f);
+    dl->AddCircleFilled(ImVec2(orbC.x + 12.0f, orbC.y + 12.0f), 4.0f, U(H(0xFBBF24)), 14);
+
+    // Title & Subtitle
+    TextCenter(dl, g_f.title, ImVec2(cx, cMin.y + 82.0f), U(White(), 0.98f), "REZ LIQUID GLASS");
+    TextCenter(dl, g_f.mono, ImVec2(cx, cMin.y + 101.0f), U(White(), 0.54f), "MLBB iOS 27  Â·  KEY ACTIVATION");
+
+    // Primary Glowing Accent CTA Button ("ENTER LICENSE KEY")
+    const float bw = cardW - 36.0f, bh = 40.0f;
+    const ImVec2 a(cx - bw * 0.5f, cMin.y + 120.0f), b(a.x + bw, a.y + bh);
     ImGui::SetCursorScreenPos(a);
     if (Tapped(Btn("##gatekey", ImVec2(bw, bh))) && !st.licenseBusy && st.open) st.askLicenseKey = true;
-    const bool held = ImGui::IsItemActive();
-    dl->AddRectFilled(a, b, U(held ? H(0x141C2E) : H(kCardBg), 0.95f), 9.0f);
-    dl->AddRect(a, b, U(Mix(H(kBorder), g_accent, 0.45f + 0.35f * breathe)), 9.0f, 0, 1.3f);
-    const float run = std::fmod(t * 0.55f, 1.0f), sx = a.x + 12.0f + run * (bw - 24.0f);
-    dl->AddRectFilledMultiColor(ImVec2(std::max(a.x + 12.0f, sx - 40.0f), b.y - 1.6f), ImVec2(sx, b.y), U(g_accent, 0.0f), U(g_accent, 1.0f), U(g_accent, 1.0f), U(g_accent, 0.0f));
-    const ImVec2 kc(a.x + 24.0f, a.y + bh * 0.5f);
-    const ImU32 kcol = U(AMix(0.70f, White()));
+    const float kh = Smooth(ImGui::GetItemID(), ImGui::IsItemActive() ? 1.0f : 0.0f, 20.0f);
+    DrawSoftGlow(dl, a, b, 14.0f, g_accent, 6.0f, 3);
+    dl->AddRectFilled(a, b, U(Mix(g_accent, White(), 0.08f * kh), 0.94f), 14.0f);
+    dl->AddRect(a, b, U(White(), 0.42f), 14.0f, ImDrawFlags_RoundCornersAll, 1.0f);
     if (st.licenseBusy) {
-        dl->PathArcTo(kc, 7.5f, t * 7.0f, t * 7.0f + 4.4f, 24);
-        dl->PathStroke(kcol, 0, 1.8f);
-    } else {
-        dl->AddCircle(ImVec2(kc.x - 4.0f, kc.y + 2.0f), 4.5f, kcol, 20, 1.6f);
-        dl->AddLine(ImVec2(kc.x - 0.5f, kc.y - 1.5f), ImVec2(kc.x + 8.5f, kc.y - 8.5f), kcol, 1.6f);
-        dl->AddLine(ImVec2(kc.x + 4.5f, kc.y - 5.5f), ImVec2(kc.x + 8.0f, kc.y - 2.0f), kcol, 1.6f);
+        const ImVec2 sc(a.x + 22.0f, a.y + bh * 0.5f);
+        dl->PathArcTo(sc, 6.5f, t * 7.5f, t * 7.5f + 4.2f, 20);
+        dl->PathStroke(U(H(0x030712)), 0, 1.8f);
     }
-    TextCenter(dl, g_f.body, ImVec2(cx + 10.0f, a.y + bh * 0.5f), U(H(st.licenseBusy ? kTextHi : kTextMid)), st.licenseBusy ? "CHECKING..." : "ENTER KEY LICENSE");
+    TextCenter(dl, g_f.body, ImVec2(cx, a.y + bh * 0.5f), U(H(0x030712)), st.licenseBusy ? "VERIFYING KEY..." : "ENTER LICENSE KEY");
 
+    // Status line
     const std::string& status = st.licenseStatus;
-    if (!status.empty() && status != "Enter your license key" && !st.licenseBusy)
-        TextCenter(dl, g_f.small, ImVec2(cx, b.y + 13.0f), U(H(status == "Logged out" ? kTextMid : 0xFFD05E)), status.c_str());
+    if (!status.empty() && status != "Enter your license key" && !st.licenseBusy) {
+        const bool ok = (status == "License active");
+        TextCenter(dl, g_f.small, ImVec2(cx, b.y + 15.0f), U(H(ok ? 0x34D399 : 0xFBBF24)), status.c_str());
+    }
 
-    TextCenter(dl, g_f.body, ImVec2(cx, b.y + 34.0f), U(H(kTextMid)), "Buying key");
+    // Telegram Glass Pill
     const char* handle = "@rez_exploit";
-    const float hw = TextSize(g_f.body, handle).x, tgw = 40.0f + hw + 16.0f;
-    const ImVec2 ta(cx - tgw * 0.5f, b.y + 48.0f), tb(ta.x + tgw, ta.y + 36.0f);
+    const float tgw = std::min(168.0f, cardW - 48.0f);
+    const ImVec2 ta(cx - tgw * 0.5f, cMax.y - 48.0f), tb(ta.x + tgw, ta.y + 32.0f);
     ImGui::SetCursorScreenPos(ta);
-    if (Tapped(Btn("##gatetg", ImVec2(tgw, 36.0f))) && st.open) st.openTelegram = true;
+    if (Tapped(Btn("##gatetg", ImVec2(tgw, 32.0f))) && st.open) st.openTelegram = true;
     const bool tgHeld = ImGui::IsItemActive();
-    dl->AddRectFilled(ta, tb, U(H(0x229ED9), tgHeld ? 0.34f : 0.16f), 18.0f);
-    dl->AddRect(ta, tb, U(H(0x229ED9), 0.75f), 18.0f, 0, 1.25f);
-    const ImVec2 ic(ta.x + 18.0f, ta.y + 18.0f);
-    const float ring = std::fmod(t * 0.8f, 1.0f);
-    dl->AddCircle(ic, 12.5f + ring * 8.0f, U(H(0x229ED9), 0.55f * (1.0f - ring)), 32, 1.2f);
-    dl->AddCircleFilled(ic, 12.5f, U(H(0x229ED9)), 32);
-    const ImVec2 plane[4] = {ImVec2(ic.x - 7.0f, ic.y - 0.5f), ImVec2(ic.x + 6.5f, ic.y - 6.0f), ImVec2(ic.x + 4.0f, ic.y + 6.0f), ImVec2(ic.x - 0.5f, ic.y + 2.5f)};
-    dl->AddTriangleFilled(plane[0], plane[1], plane[3], U(H(0xFFFFFF)));
-    dl->AddTriangleFilled(plane[3], plane[1], plane[2], U(H(0xFFFFFF)));
-    dl->AddTriangleFilled(ImVec2(ic.x - 2.5f, ic.y + 1.2f), plane[3], ImVec2(ic.x - 1.2f, ic.y + 5.5f), U(H(0xC8DAEA)));
-    dl->AddLine(ImVec2(ic.x - 2.5f, ic.y + 1.2f), ImVec2(ic.x + 4.5f, ic.y - 3.5f), U(H(0x229ED9)), 1.0f);
-    Text(dl, g_f.body, ImVec2(ta.x + 39.0f, ta.y + 11.0f), U(H(0xE6F6FF)), handle);
-
-    const ImVec2 xc(viewW - 30.0f, 28.0f);
-    ImGui::SetCursorScreenPos(ImVec2(xc.x - 20.0f, xc.y - 20.0f));
-    if (Tapped(Btn("##gateclose", ImVec2(40.0f, 40.0f)))) st.open = false;
-    const ImU32 xcol = U(H(ImGui::IsItemActive() ? 0xFF7FAE : kTextMid));
-    dl->AddCircleFilled(xc, 13.0f, U(H(kCardBg), 0.85f));
-    dl->AddCircle(xc, 13.0f, U(H(kBorder)), 32, 1.2f);
-    dl->AddLine(ImVec2(xc.x - 4.5f, xc.y - 4.5f), ImVec2(xc.x + 4.5f, xc.y + 4.5f), xcol, 1.7f);
-    dl->AddLine(ImVec2(xc.x + 4.5f, xc.y - 4.5f), ImVec2(xc.x - 4.5f, xc.y + 4.5f), xcol, 1.7f);
+    dl->AddRectFilled(ta, tb, U(White(), tgHeld ? 0.16f : 0.09f), 16.0f);
+    dl->AddRect(ta, tb, U(White(), 0.20f), 16.0f, ImDrawFlags_RoundCornersAll, 1.0f);
+    dl->AddCircleFilled(ImVec2(ta.x + 17.0f, ta.y + 16.0f), 9.0f, U(H(0x229ED9)), 24);
+    TextCenter(dl, g_f.small, ImVec2(cx + 8.0f, ta.y + 16.0f), U(White(), 0.90f), handle);
 
     ImGui::End();
     ImGui::PopStyleVar(2);
     g_alpha = 1.0f;
 }
-
 } // namespace
 
 // ------------------------------------------------------------------------------------------------
