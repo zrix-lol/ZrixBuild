@@ -13,10 +13,10 @@ MLBBEsp_FILES = src/main.mm src/overlay.mm src/anticheat.mm src/license_client.m
 	src/game.cpp src/ui.cpp src/fonts.cpp src/icon_data.cpp src/obfus.cpp src/fishhook.c \
 	$(IMGUI)/imgui.cpp $(IMGUI)/imgui_draw.cpp $(IMGUI)/imgui_tables.cpp $(IMGUI)/imgui_widgets.cpp \
 	$(IMGUI)/backends/imgui_impl_metal.mm
-MLBBEsp_CFLAGS = -I$(IMGUI) -I$(IMGUI)/backends -Isrc -Ithird_party/stb
+MLBBEsp_CFLAGS = -I$(IMGUI) -I$(IMGUI)/backends -Isrc -Ithird_party/stb -Wno-error
 MLBBEsp_OBJCFLAGS = -fobjc-arc
 MLBBEsp_OBJCCFLAGS = -fobjc-arc
-MLBBEsp_CCFLAGS = -std=c++20 -Wno-unused-const-variable
+MLBBEsp_CCFLAGS = -std=c++20
 MLBBEsp_FRAMEWORKS = UIKit Foundation Metal MetalKit QuartzCore Security AudioToolbox
 
 include $(THEOS_MAKE_PATH)/tweak.mk
