@@ -40,11 +40,20 @@ jobs:
           cp MLBBEsp.plist dist/MLBBEsp.plist
           cp packages/*.deb dist/
 
-      - name: Build roothide deb (iphoneos-arm64e)
+      - name: Package roothide deb (iphoneos-arm64e)
         run: |
-          make clean
-          make package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=roothide
-          cp packages/*.deb dist/
+          PKG=$(awk '/^Package:/ {print $2}' control | tr -d '\r')
+          VER=$(awk '/^Version:/ {print $2}' control | tr -d '\r')
+          STAGE="roothide_stage"
+          rm -rf "$STAGE"
+          mkdir -p "$STAGE/DEBIAN" "$STAGE/Library/MobileSubstrate/DynamicLibraries"
+          sed 's/^Architecture:.*/Architecture: iphoneos-arm64e/' control | tr -d '\r' > "$STAGE/DEBIAN/control"
+          echo "" >> "$STAGE/DEBIAN/control"
+          cp dist/MLBBEsp.dylib "$STAGE/Library/MobileSubstrate/DynamicLibraries/MLBBEsp.dylib"
+          cp dist/MLBBEsp.plist "$STAGE/Library/MobileSubstrate/DynamicLibraries/MLBBEsp.plist"
+          chmod 755 "$STAGE/Library/MobileSubstrate/DynamicLibraries/MLBBEsp.dylib"
+          chmod 644 "$STAGE/Library/MobileSubstrate/DynamicLibraries/MLBBEsp.plist"
+          dpkg-deb -b "$STAGE" "dist/${PKG}_${VER}_iphoneos-arm64e.deb"
 
       - name: Upload dylib + debs
         uses: actions/upload-artifact@v4
