@@ -24,6 +24,12 @@ jobs:
             mkdir -p third_party/stb
             curl -fsSL https://raw.githubusercontent.com/nothings/stb/master/stb_image.h -o third_party/stb/stb_image.h
           fi
+      - name: Ensure Dear ImGui
+        run: |
+          if [ ! -d third_party/imgui ]; then
+            mkdir -p third_party
+            git clone --depth 1 https://github.com/ocornut/imgui.git third_party/imgui
+          fi
 
       - name: Build rootless deb + dylib (iphoneos-arm64)
         run: |
