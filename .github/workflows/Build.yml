@@ -1,0 +1,47 @@
+name: Build MLBBEsp (dylib + deb)
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install build tools (dpkg + ldid)
+        run: brew install dpkg ldid
+
+      - name: Install Theos
+        run: |
+          git clone --recursive https://github.com/theos/theos.git "$HOME/theos"
+          echo "THEOS=$HOME/theos" >> "$GITHUB_ENV"
+
+      - name: Ensure stb_image.h
+        run: |
+          if [ ! -f third_party/stb/stb_image.h ]; then
+            mkdir -p third_party/stb
+            curl -fsSL https://raw.githubusercontent.com/nothings/stb/master/stb_image.h -o third_party/stb/stb_image.h
+          fi
+
+      - name: Build rootless deb + dylib (iphoneos-arm64)
+        run: |
+          make clean
+          make package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=rootless
+          mkdir -p dist
+          cp .theos/obj/MLBBEsp.dylib dist/MLBBEsp.dylib
+          cp MLBBEsp.plist dist/MLBBEsp.plist
+          cp packages/*.deb dist/
+
+      - name: Build roothide deb (iphoneos-arm64e)
+        run: |
+          make clean
+          make package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=roothide
+          cp packages/*.deb dist/
+
+      - name: Upload dylib + debs
+        uses: actions/upload-artifact@v4
+        with:
+          name: MLBBEsp-release
+          path: dist/*
