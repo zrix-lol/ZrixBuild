@@ -18,17 +18,17 @@ jobs:
           git clone --recursive https://github.com/theos/theos.git "$HOME/theos"
           echo "THEOS=$HOME/theos" >> "$GITHUB_ENV"
 
+      - name: Ensure Dear ImGui (v1.91.9)
+        run: |
+          rm -rf third_party/imgui
+          mkdir -p third_party
+          git clone --depth 1 --branch v1.91.9 https://github.com/ocornut/imgui.git third_party/imgui
+
       - name: Ensure stb_image.h
         run: |
           if [ ! -f third_party/stb/stb_image.h ]; then
             mkdir -p third_party/stb
             curl -fsSL https://raw.githubusercontent.com/nothings/stb/master/stb_image.h -o third_party/stb/stb_image.h
-          fi
-      - name: Ensure Dear ImGui
-        run: |
-          if [ ! -d third_party/imgui ]; then
-            mkdir -p third_party
-            git clone --depth 1 https://github.com/ocornut/imgui.git third_party/imgui
           fi
 
       - name: Build rootless deb + dylib (iphoneos-arm64)
